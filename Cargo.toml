@@ -1,5 +1,5 @@
 [workspace]
-members = ["rumble-client", "rumble-proto"]
+members = ["rumble-framework", "rumble-proto"]
 resolver = "3"
 
 [workspace.package]

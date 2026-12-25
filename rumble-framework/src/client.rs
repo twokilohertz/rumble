@@ -1,10 +1,11 @@
+//! Asynchronous Mumble client building blocks.
+
 use std::{
     io,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
     time::Duration,
 };
 
-use clap::{Parser, Subcommand};
 use rumble_proto::{Error as ProtocolError, udp};
 use thiserror::Error;
 use tokio::{
@@ -12,27 +13,9 @@ use tokio::{
     time::{Instant, timeout},
 };
 
-#[derive(Parser)]
-#[command(name = "rumble-client", about = "Async Rust Mumble client tools")]
-struct Cli {
-    #[command(subcommand)]
-    command: Command,
-}
-
-#[derive(Subcommand)]
-enum Command {
-    /// Send a Mumble UDP ping and request extended server information.
-    Ping {
-        /// Server address in host:port form.
-        address: String,
-        /// Maximum time to wait for a response, in milliseconds.
-        #[arg(long, default_value = "3000")]
-        timeout_ms: u64,
-    },
-}
-
+/// An error encountered while performing a client operation.
 #[derive(Debug, Error)]
-enum ClientError {
+pub enum Error {
     #[error("could not resolve {address}: {source}")]
     Resolve {
         address: String,
@@ -56,62 +39,45 @@ enum ClientError {
     ShortWrite { sent: usize, expected: usize },
 }
 
+/// The result of a successful UDP ping.
 #[derive(Debug)]
-struct PingOutcome {
+pub struct PingOutcome {
     rtt: Duration,
     response: udp::PingResponse,
 }
 
-#[tokio::main]
-async fn main() -> Result<(), ClientError> {
-    let cli = Cli::parse();
+impl PingOutcome {
+    /// The measured round-trip time for the ping.
+    pub fn rtt(&self) -> Duration {
+        self.rtt
+    }
 
-    match cli.command {
-        Command::Ping {
-            address,
-            timeout_ms,
-        } => {
-            let wait = Duration::from_millis(timeout_ms);
-            let outcome = ping(&address, wait).await?;
-            print_ping_outcome(outcome);
-            Ok(())
-        }
+    /// The server's response to the ping.
+    pub fn response(&self) -> &udp::PingResponse {
+        &self.response
     }
 }
 
-fn print_ping_outcome(outcome: PingOutcome) {
-    println!("round-trip: {:.3} ms", outcome.rtt.as_secs_f64() * 1000.0);
-
-    let response = outcome.response;
-    let Some(info) = response.server_info() else {
-        println!("server extended information: not provided");
-        return;
-    };
-
-    println!("server version: {}", info.version());
-    println!("users: {} / {}", info.user_count(), info.max_user_count());
-
-    println!(
-        "max bandwidth per user: {} bit/s",
-        info.max_bandwidth_per_user()
-    );
-}
-
-async fn ping(address: &str, wait: Duration) -> Result<PingOutcome, ClientError> {
+/// Send a UDP ping and wait up to `wait` for a matching response.
+///
+/// The deadline covers address resolution, sending the request, and receiving
+/// the response. Responses with unrelated timestamps are ignored while the
+/// caller's deadline remains active.
+pub async fn ping(address: &str, wait: Duration) -> Result<PingOutcome, Error> {
     match timeout(wait, ping_inner(address)).await {
         Ok(result) => result,
-        Err(_) => Err(ClientError::Timeout(wait)),
+        Err(_) => Err(Error::Timeout(wait)),
     }
 }
 
-async fn ping_inner(address: &str) -> Result<PingOutcome, ClientError> {
+async fn ping_inner(address: &str) -> Result<PingOutcome, Error> {
     let mut addresses = lookup_host(address)
         .await
-        .map_err(|source| ClientError::Resolve {
+        .map_err(|source| Error::Resolve {
             address: address.to_owned(),
             source,
         })?;
-    let server = addresses.next().ok_or_else(|| ClientError::NoAddresses {
+    let server = addresses.next().ok_or_else(|| Error::NoAddresses {
         address: address.to_owned(),
     })?;
 
@@ -131,7 +97,7 @@ async fn ping_inner(address: &str) -> Result<PingOutcome, ClientError> {
     let started = Instant::now();
     let sent = socket.send(&packet).await?;
     if sent != packet.len() {
-        return Err(ClientError::ShortWrite {
+        return Err(Error::ShortWrite {
             sent,
             expected: packet.len(),
         });
@@ -181,7 +147,7 @@ mod tests {
         let outcome = ping(&address.to_string(), Duration::from_secs(1))
             .await
             .unwrap();
-        let info = outcome.response.server_info().unwrap();
+        let info = outcome.response().server_info().unwrap();
         assert_eq!(info.version(), Version::new(1, 5, 735));
         assert_eq!(info.user_count(), 2);
         assert_eq!(info.max_user_count(), 10);
@@ -202,7 +168,7 @@ mod tests {
         let error = ping(&address.to_string(), Duration::from_millis(10))
             .await
             .unwrap_err();
-        assert!(matches!(error, ClientError::Timeout(_)));
+        assert!(matches!(error, Error::Timeout(_)));
         server_task.await.unwrap();
     }
 }
