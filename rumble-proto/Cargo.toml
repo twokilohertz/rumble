@@ -1,0 +1,14 @@
+[package]
+name = "rumble-proto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Mumble 1.5 protocol buffers and wire-format helpers"
+readme = "README.md"
+
+[dependencies]
+prost = "0.14"
+thiserror = "2"
+
+[build-dependencies]
+prost-build = "0.14"

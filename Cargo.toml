@@ -1,6 +1,9 @@
-[package]
-name = "rumble"
+[workspace]
+members = ["rumble-client", "rumble-proto"]
+resolver = "3"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
-
-[dependencies]
+rust-version = "1.85"
+description = "A Rust re-implementation of the Mumble protocol"
