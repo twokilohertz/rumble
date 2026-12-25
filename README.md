@@ -38,8 +38,4 @@ cargo run -p rumble-framework --example ping -- 127.0.0.1:64738
 
 ## Development
 
-### Tests
-
-```console
-cargo test --workspace
-```
+Generally, the only requirement for making changes to the project is installation of `protoc`, as mentioned in the build prerequisites. However, full development guidelines & workflows can be found in [CONTRIBUTING.md](./CONTRIBUTING.md).
