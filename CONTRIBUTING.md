@@ -27,11 +27,20 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-### Formatting
+### Code style & formatting
+
+The formatter can be run with:
 
 ```console
 cargo fmt --all -- --check
 ```
+
+Furthermore, you must ensure that there are no ambiguous non-ASCII characters in source files (read: _no em dashes_). This can be verified by using ripgrep/grep to check for non-ASCII characters:
+
+- ripgrep - `rg -n -g '*.rs' '[^\x00-\x7F]' .`
+- grep - `grep -RInP --include='*.rs' '[^\x00-\x7F]' .`
+
+Evidently, non-latin characters which end up outside of the ASCII range & emojis are permitted, where appropriate.
 
 ## Use of AI models for assisting development
 
