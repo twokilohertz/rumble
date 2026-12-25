@@ -2,6 +2,9 @@
 
 > A Rust re-implementation of the Mumble protocol 🎧
 
+> [!NOTE]
+> This project is not associated or endorsed by the Mumble Developers or the Mumble project in any capacity. Please see [mumble.info](https://www.mumble.info/) for the original project and please consider [donating to the project](https://liberapay.com/mumble). 🤍
+
 This repository is a Cargo workspace containing:
 
 - `rumble-proto`: Mumble 1.5 protobuf definitions and runtime-independent wire-format helpers.
