@@ -7,3 +7,10 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "A Rust re-implementation of the Mumble protocol"
+
+[profile.optimised]
+inherits = "release"
+opt-level = 3
+strip = "symbols"
+lto = "fat"
+codegen-units = 1
